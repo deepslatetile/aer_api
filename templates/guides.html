@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>AER — Guides</title>
+    <link href="/static/logo.png" rel="icon">
+    <link href="/static/style.css" rel="stylesheet">
+</head>
+<body>
+<header class="header">
+    <div class="container header-content">
+        <div class="logo-area">
+            <img alt="AER" class="logo" onerror="this.style.display='none'" src="/static/logo.png">
+            <span class="logo-text">AER</span>
+        </div>
+        <nav class="nav">
+            <a href="/home">Schedule</a>
+            <a class="active" href="/howto">Guides</a>
+        </nav>
+        <button class="theme-btn" id="themeToggle">🌓</button>
+    </div>
+</header>
+
+<div class="container">
+    <div class="guides-list" id="guidesList">
+        <div class="no-guides">Loading guides…</div>
+    </div>
+</div>
+
+<footer>
+    <div class="container"><p>© 2026 AER</p></div>
+</footer>
+
+<script>
+async function loadGuides(){
+  try{
+    const r=await fetch('/api/guides'); if(!r.ok) throw 0;
+    const guides=await r.json();
+    const c=document.getElementById('guidesList');
+    if(!guides?.length){ c.innerHTML='<div class="no-guides">No guides yet</div>'; return; }
+    guides.sort((a,b)=>(a.name||'').toLowerCase().localeCompare((b.name||'').toLowerCase()));
+    c.innerHTML=guides.map(g=>`
+      <div class="guide-item">
+        <div>
+          <div class="guide-name">${(g.name||'').replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]))}</div>
+          <div class="guide-size">${g.size||'PDF'}</div>
+        </div>
+        <a href="${g.url}" class="download-btn" download>Download</a>
+      </div>`).join('');
+  }catch(e){
+    document.getElementById('guidesList').innerHTML='<div class="no-guides">Could not load guides</div>';
+  }
+}
+document.getElementById('themeToggle').addEventListener('click',()=>{
+  const t=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';
+  document.documentElement.setAttribute('data-theme',t);
+  localStorage.setItem('theme',t);
+});
+window.addEventListener('load',()=>{
+  document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'dark');
+  loadGuides();
+});
+
+</script>
+</body>
+</html>

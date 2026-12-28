@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AER — Schedule</title>
+<link rel="icon" href="/static/logo.png">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="header">
+  <div class="container header-content">
+    <div class="logo-area">
+      <img src="/static/logo.png" alt="AER" class="logo" onerror="this.style.display='none'">
+      <span class="logo-text">AER</span>
+    </div>
+    <nav class="nav">
+      <a href="/home" class="active">Schedule</a>
+      <a href="/howto">Guides</a>
+      <a href="/api/schedule.png" target="_blank" rel="noopener">Board PNG</a>
+    </nav>
+    <button id="themeToggle" class="theme-btn">🌓</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="filters">
+    <div class="filter-group">
+      <label>Airport</label>
+      <select id="airportFilter"><option value="">All</option></select>
+    </div>
+    <div class="filter-group">
+      <label>Airline</label>
+      <select id="airlineFilter"><option value="">All</option></select>
+    </div>
+    <div class="filter-group">
+      <label>Status</label>
+      <select id="statusFilter">
+        <option value="">All</option>
+        <option value="Scheduled">Scheduled</option>
+        <option value="Boarding">Boarding</option>
+        <option value="Departed">Departed</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="flights-list" id="flightsList">
+    <div class="loading">Loading flights…</div>
+  </div>
+</div>
+
+<footer>
+  <div class="container">
+    <p>© 2026 AER</p>
+  </div>
+</footer>
+
+<script>
+function fmt(ts){ if(!ts) return '--.-- --:--';
+  const d=new Date(ts*1000);
+  const p=n=>String(n).padStart(2,'0');
+  return p(d.getUTCDate())+'.'+p(d.getUTCMonth()+1)+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes());
+}
+async function loadFlights(){
+  try{
+    const r=await fetch('/get/schedule'); if(!r.ok) throw 0;
+    const flights=await r.json(); render(flights);
+  }catch(e){
+    document.getElementById('flightsList').innerHTML='<div class="error">Unavailable</div>';
+  }
+}
+function route(f){
+  let dep=f.departure||'?', arr=f.arrival||'?';
+  if((f.route_type||'ptfs')==='ptfs'){
+    if(f.ptfs_departure) dep+=` (${f.ptfs_departure})`;
+    if(f.ptfs_arrival) arr+=` (${f.ptfs_arrival})`;
+  }
+  return `${dep} → ${arr}`;
+}
+function render(flights){
+  const c=document.getElementById('flightsList');
+  if(!flights?.length){ c.innerHTML='<div class="no-flights">No flights scheduled</div>'; return; }
+  const af=document.getElementById('airportFilter').value.toLowerCase();
+  const lf=document.getElementById('airlineFilter').value.toLowerCase();
+  const sf=document.getElementById('statusFilter').value.toLowerCase();
+  const filtered=flights.filter(f=>{
+    const apt=((f.ptfs_departure||f.departure||'')+'').toLowerCase();
+    const al=(f.airline_name||'').toLowerCase();
+    const st=(f.status||'').toLowerCase();
+    return (!af||apt.includes(af))&&(!lf||al.includes(lf))&&(!sf||st.includes(sf));
+  });
+  if(!filtered.length){ c.innerHTML='<div class="no-flights">No flights match filters</div>'; return; }
+  c.innerHTML=filtered.map(f=>{
+    const site=(f.website||'').trim();
+    const al=site?`<a href="${site}" target="_blank" rel="noopener">${f.airline_name||'—'}</a>`:`<span>${f.airline_name||'—'}</span>`;
+    return `<div class="flight-card">
+      <div class="flight-header">
+        <div class="flight-number">${f.flight_number||'N/A'}</div>
+        <div class="flight-status">${f.status||'Scheduled'}</div>
+      </div>
+      <div class="flight-details">
+        <div class="detail-item"><span>Airline</span><span>${al}</span></div>
+        <div class="detail-item"><span>Route</span><span>${route(f)}</span></div>
+        <div class="detail-item"><span>Aircraft</span><span>${f.aircraft||'—'}</span></div>
+        <div class="detail-item"><span>Departure</span><span>${fmt(f.departure_time)}</span></div>
+        <div class="detail-item"><span>Arrival</span><span>${fmt(f.arrival_time)}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+  updateFilters(flights);
+}
+function updateFilters(flights){
+  const aps=new Set(flights.map(f=>f.ptfs_departure||f.departure).filter(Boolean));
+  const als=new Set(flights.map(f=>f.airline_name).filter(Boolean));
+  const aS=document.getElementById('airportFilter');
+  const lS=document.getElementById('airlineFilter');
+  [...aS.options].slice(1).forEach(o=>o.remove());
+  [...lS.options].slice(1).forEach(o=>o.remove());
+  for(const a of aps) aS.appendChild(new Option(a,a));
+  for(const a of als) lS.appendChild(new Option(a,a));
+}
+['airportFilter','airlineFilter','statusFilter'].forEach(id=>
+  document.getElementById(id).addEventListener('change',loadFlights));
+document.getElementById('themeToggle').addEventListener('click',()=>{
+  const t=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';
+  document.documentElement.setAttribute('data-theme',t);
+  localStorage.setItem('theme',t);
+});
+window.addEventListener('load',()=>{
+  const saved=localStorage.getItem('theme')||'dark';
+  document.documentElement.setAttribute('data-theme',saved);
+  loadFlights();
+  setInterval(loadFlights,60000);
+});
+</script>
+</body>
+</html>
