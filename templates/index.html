@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AER — Schedule</title>
 <link rel="icon" href="/static/logo.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -12,14 +13,15 @@
   <div class="container header-content">
     <div class="logo-area">
       <img src="/static/logo.png" alt="AER" class="logo" onerror="this.style.display='none'">
-      <span class="logo-text">AER</span>
     </div>
     <nav class="nav">
       <a href="/home" class="active">Schedule</a>
       <a href="/howto">Guides</a>
       <a href="/api/schedule.png" target="_blank" rel="noopener">Board PNG</a>
     </nav>
-    <button id="themeToggle" class="theme-btn">🌓</button>
+    <button id="themeToggle" class="theme-btn" aria-label="Toggle theme">
+      <i class="fa-solid fa-moon"></i>
+    </button>
   </div>
 </header>
 
@@ -119,16 +121,22 @@ function updateFilters(flights){
   for(const a of aps) aS.appendChild(new Option(a,a));
   for(const a of als) lS.appendChild(new Option(a,a));
 }
+function updateThemeIcon(){
+  const t=document.documentElement.getAttribute('data-theme');
+  const icon=document.querySelector('#themeToggle i');
+  if(icon) icon.className=t==='light'?'fa-solid fa-sun':'fa-solid fa-moon';
+}
 ['airportFilter','airlineFilter','statusFilter'].forEach(id=>
   document.getElementById(id).addEventListener('change',loadFlights));
 document.getElementById('themeToggle').addEventListener('click',()=>{
   const t=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';
   document.documentElement.setAttribute('data-theme',t);
   localStorage.setItem('theme',t);
+  updateThemeIcon();
 });
 window.addEventListener('load',()=>{
-  const saved=localStorage.getItem('theme')||'dark';
-  document.documentElement.setAttribute('data-theme',saved);
+  document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'dark');
+  updateThemeIcon();
   loadFlights();
   setInterval(loadFlights,60000);
 });

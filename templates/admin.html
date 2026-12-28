@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AER — Admin</title>
 <link rel="icon" href="/static/logo.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -12,10 +13,11 @@
   <div class="container header-content">
     <div class="logo-area">
       <img src="/static/logo.png" alt="AER" class="logo" onerror="this.style.display='none'">
-      <span class="logo-text">AER</span>
     </div>
     <nav class="nav"><a href="/home">Schedule</a><a href="/howto">Guides</a></nav>
-    <button id="themeToggle" class="theme-btn">🌓</button>
+    <button id="themeToggle" class="theme-btn" aria-label="Toggle theme">
+      <i class="fa-solid fa-moon"></i>
+    </button>
   </div>
 </header>
 
@@ -88,12 +90,19 @@
       await fetch('/admin/airlines/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
     }
   });
+  function updateThemeIcon(){
+    const t=document.documentElement.getAttribute('data-theme');
+    const icon=document.querySelector('#themeToggle i');
+    if(icon) icon.className=t==='light'?'fa-solid fa-sun':'fa-solid fa-moon';
+  }
   document.getElementById('themeToggle').addEventListener('click',()=>{
     const t=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';
     document.documentElement.setAttribute('data-theme',t);
     localStorage.setItem('theme',t);
+    updateThemeIcon();
   });
   document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'dark');
+  updateThemeIcon();
   loadAirlines();
   </script>
 {% endif %}

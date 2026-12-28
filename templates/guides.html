@@ -1,35 +1,37 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <title>AER — Guides</title>
-    <link href="/static/logo.png" rel="icon">
-    <link href="/static/style.css" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AER — Guides</title>
+<link rel="icon" href="/static/logo.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <header class="header">
-    <div class="container header-content">
-        <div class="logo-area">
-            <img alt="AER" class="logo" onerror="this.style.display='none'" src="/static/logo.png">
-            <span class="logo-text">AER</span>
-        </div>
-        <nav class="nav">
-            <a href="/home">Schedule</a>
-            <a class="active" href="/howto">Guides</a>
-        </nav>
-        <button class="theme-btn" id="themeToggle">🌓</button>
+  <div class="container header-content">
+    <div class="logo-area">
+      <img src="/static/logo.png" alt="AER" class="logo" onerror="this.style.display='none'">
     </div>
+    <nav class="nav">
+      <a href="/home">Schedule</a>
+      <a href="/howto" class="active">Guides</a>
+    </nav>
+    <button id="themeToggle" class="theme-btn" aria-label="Toggle theme">
+      <i class="fa-solid fa-moon"></i>
+    </button>
+  </div>
 </header>
 
 <div class="container">
-    <div class="guides-list" id="guidesList">
-        <div class="no-guides">Loading guides…</div>
-    </div>
+  <div class="guides-list" id="guidesList">
+    <div class="no-guides">Loading guides…</div>
+  </div>
 </div>
 
 <footer>
-    <div class="container"><p>© 2026 AER</p></div>
+  <div class="container"><p>© 2026 AER</p></div>
 </footer>
 
 <script>
@@ -52,16 +54,22 @@ async function loadGuides(){
     document.getElementById('guidesList').innerHTML='<div class="no-guides">Could not load guides</div>';
   }
 }
+function updateThemeIcon(){
+  const t=document.documentElement.getAttribute('data-theme');
+  const icon=document.querySelector('#themeToggle i');
+  if(icon) icon.className=t==='light'?'fa-solid fa-sun':'fa-solid fa-moon';
+}
 document.getElementById('themeToggle').addEventListener('click',()=>{
   const t=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';
   document.documentElement.setAttribute('data-theme',t);
   localStorage.setItem('theme',t);
+  updateThemeIcon();
 });
 window.addEventListener('load',()=>{
   document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'dark');
+  updateThemeIcon();
   loadGuides();
 });
-
 </script>
 </body>
 </html>

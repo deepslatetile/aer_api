@@ -12,9 +12,6 @@ LOGO = BASE / "static" / "logo.png"
 BG = "#0B1F3A"
 ACCENT = "#96C2FF"
 GREEN = "#34D399"
-SEP = "#1F2A3E"
-WHITE = "#FFFFFF"
-MUTED = "#7F8FA4"
 
 WIDTH = 1200
 ROW_H = 120
@@ -52,7 +49,7 @@ def _route(f):
     return f"{dep} \u2192 {arr}"
 
 
-def _parse_color(c, default=WHITE):
+def _parse_color(c, default=ACCENT):
     if not c:
         return default
     c = c.strip()
@@ -75,33 +72,29 @@ def render_board(flights):
     img = Image.new("RGB", (WIDTH, height), BG)
     d = ImageDraw.Draw(img)
 
-    f_header = _font(FONT_MONO_BOLD, 44)
     f_main = _font(FONT_MONO, 26)
     f_link = _font(FONT_MONO, 18)
 
-    x = PAD_X
     if LOGO.exists():
         try:
             logo = Image.open(LOGO).convert("RGBA")
             lh = 56
             lw = int(logo.width * lh / logo.height)
             logo = logo.resize((lw, lh))
-            img.paste(logo, (x, (HEADER_H - lh) // 2), logo)
-            x += lw + 18
+            img.paste(logo, (PAD_X, (HEADER_H - lh) // 2), logo)
         except Exception:
             pass
-    d.text((x, (HEADER_H - 44) // 2), "AER", font=f_header, fill=ACCENT)
-    d.line([(0, HEADER_H), (WIDTH, HEADER_H)], fill=SEP, width=2)
+    d.line([(0, HEADER_H), (WIDTH, HEADER_H)], fill=ACCENT, width=2)
 
     y = HEADER_H
     if n == 0:
-        d.text((PAD_X, y + 40), "No flights scheduled", font=f_main, fill=MUTED)
+        d.text((PAD_X, y + 40), "No flights scheduled", font=f_main, fill=ACCENT)
         buf = io.BytesIO()
         img.save(buf, format="PNG")
         return buf.getvalue()
 
     for f in flights:
-        line_color = _parse_color(f.get("line_color"), WHITE)
+        line_color = _parse_color(f.get("line_color"), ACCENT)
 
         num = (f.get("flight_number") or "N/A").upper()
         route = _route(f)
@@ -117,9 +110,9 @@ def render_board(flights):
 
         website = (f.get("website") or "").strip()
         if website:
-            d.text((PAD_X, y + 72), website, font=f_link, fill=ACCENT)
+            d.text((PAD_X, y + 72), website, font=f_link, fill=GREEN)
 
-        d.line([(0, y + ROW_H - 1), (WIDTH, y + ROW_H - 1)], fill=SEP, width=1)
+        d.line([(0, y + ROW_H - 1), (WIDTH, y + ROW_H - 1)], fill=ACCENT, width=1)
         y += ROW_H
 
     buf = io.BytesIO()
