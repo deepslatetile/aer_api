@@ -46,7 +46,7 @@ def _route(f):
             dep = f"{dep} ({pd})"
         if pa:
             arr = f"{arr} ({pa})"
-    return f"{dep} \u2192 {arr}"
+    return f"{dep} > {arr}"
 
 
 def _parse_color(c, default=ACCENT):

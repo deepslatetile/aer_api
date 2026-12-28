@@ -17,7 +17,6 @@
     <nav class="nav">
       <a href="/home" class="active">Schedule</a>
       <a href="/howto">Guides</a>
-      <a href="/api/schedule.png" target="_blank" rel="noopener">Board PNG</a>
     </nav>
     <button id="themeToggle" class="theme-btn" aria-label="Toggle theme">
       <i class="fa-solid fa-moon"></i>
@@ -43,6 +42,12 @@
         <option value="Boarding">Boarding</option>
         <option value="Departed">Departed</option>
       </select>
+    </div>
+    <div class="filter-group filter-board">
+      <label>Board</label>
+      <a href="/api/schedule.png" target="_blank" rel="noopener" class="board-btn" title="Download board PNG">
+        <i class="fa-solid fa-download"></i> PNG
+      </a>
     </div>
   </div>
 
@@ -77,7 +82,7 @@ function route(f){
     if(f.ptfs_departure) dep+=` (${f.ptfs_departure})`;
     if(f.ptfs_arrival) arr+=` (${f.ptfs_arrival})`;
   }
-  return `${dep} → ${arr}`;
+  return `${dep} > ${arr}`;
 }
 function render(flights){
   const c=document.getElementById('flightsList');
@@ -93,7 +98,8 @@ function render(flights){
   });
   if(!filtered.length){ c.innerHTML='<div class="no-flights">No flights match filters</div>'; return; }
   c.innerHTML=filtered.map(f=>{
-    const site=(f.website||'').trim();
+    let site=(f.website||'').trim();
+    if(site && !/^https?:\/\//i.test(site)) site='https://'+site;
     const al=site?`<a href="${site}" target="_blank" rel="noopener">${f.airline_name||'—'}</a>`:`<span>${f.airline_name||'—'}</span>`;
     return `<div class="flight-card">
       <div class="flight-header">

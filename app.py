@@ -28,7 +28,7 @@ from render import render_board
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("aer")
 
-load_dotenv()
+load_dotenv(dotenv_path=Path(__file__).parent / ".env")
 init_db()
 
 app = Flask(__name__)
@@ -46,6 +46,8 @@ ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin")
 WEBHOOK_BOARD = os.getenv("DISCORD_WEBHOOK_BOARD", "")
 WEBHOOK_ALERTS = os.getenv("DISCORD_WEBHOOK_ALERTS", "")
 
+log.info("BOOT ADMIN_PASSWORD=%r SECRET_KEY=%r", ADMIN_PASSWORD, app.secret_key)
+
 GUIDES_DIR = Path(__file__).parent / "static" / "guides"
 
 _last_board_edit = 0.0
@@ -53,6 +55,15 @@ BOARD_THROTTLE = 2.0
 
 FLIGHT_RE = re.compile(r"^[A-Za-z0-9-]+$")
 COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
+
+def _normalize_url(u):
+    u = (u or "").strip()
+    if not u:
+        return ""
+    if not re.match(r"^https?://", u, re.IGNORECASE):
+        u = "https://" + u
+    return u
 
 
 @app.errorhandler(429)
@@ -99,24 +110,63 @@ def _send_alert(airline, flight, action):
     except Exception:
         color_int = 0x96C2FF
 
-    ping = ""
+    content = ""
     role = (airline.get("ping_role") or "").strip()
     if role:
-        ping = f"<@&{role}> "
+        content = f"<@&{role}>"
+
+    flight_number = flight.get("flight_number", "N/A")
+    status = flight.get("status", "Scheduled")
+    depar = flight.get("departure", "?")
+    arriv = flight.get("arrival", "?")
+    aircraft = flight.get("aircraft", "—")
+    departure_time_fixed = int(flight.get("departure_time") or 0) or None
+    arrival_time_fixed = int(flight.get("arrival_time") or 0) or None
+    airline_name = airline.get("airline_name", "—")
+    website = _normalize_url(airline.get("website"))
+    banner = _normalize_url(airline.get("banner_url"))
+    discord = airline.get("discord", "")
 
     embed = {
-        "title": f"{action}: {flight.get('flight_number', 'N/A')}",
+        "title": f"{flight_number} is {status}",
+        "description": f"**{depar} → {arriv}**",
         "color": color_int,
         "fields": [
-            {"name": "Airline", "value": airline.get("airline_name", "—"), "inline": True},
-            {"name": "Route", "value": f"{flight.get('departure','?')} → {flight.get('arrival','?')}", "inline": True},
-            {"name": "Status", "value": flight.get("status", "Scheduled"), "inline": True},
-            {"name": "Aircraft", "value": flight.get("aircraft", "—"), "inline": True},
+            {
+                "name": "Departure",
+                "value": f"<t:{departure_time_fixed}>" if departure_time_fixed else "N/A"
+            },
+            {
+                "name": "Arrival",
+                "value": f"<t:{arrival_time_fixed}>" if arrival_time_fixed else "N/A"
+            },
+            {
+                "name": "Aircraft",
+                "value": f"{aircraft}"
+            },
+            {
+                "name": "Status",
+                "value": f"{status}"
+            }
         ],
+        "author": {
+            "name": f"{airline_name}",
+            "url": f"{website}" if website else ""
+        },
+        "image": {
+            "url": f"{banner}" if banner else ""
+        }
     }
-    payload = {"content": ping.strip(), "embeds": [embed]}
+    if discord:
+        embed["footer"] = {"text": f"Discord → {discord}"}
+
+    message = {
+        "content": content,
+        "embeds": [embed],
+        "attachments": []
+    }
     try:
-        r = requests.post(WEBHOOK_ALERTS, json=payload, timeout=10)
+        r = requests.post(WEBHOOK_ALERTS, json=message, timeout=10)
         if r.status_code not in (200, 204):
             log.warning("alert webhook %s: %s", r.status_code, r.text[:200])
     except Exception as e:
@@ -336,7 +386,7 @@ def admin_login():
     pw = (request.form.get("password") or "").strip()
     if hmac.compare_digest(pw, ADMIN_PASSWORD):
         resp = make_response(redirect(url_for("admin_page")))
-        resp.set_cookie("admin_token", _admin_token(), httponly=True, samesite="Strict", secure=True)
+        resp.set_cookie("admin_token", _admin_token(), httponly=True, samesite="Strict")
         return resp
     return redirect(url_for("admin_page"))
 
@@ -364,6 +414,8 @@ def admin_create_airline():
     color = data.get("color", "#96C2FF")
     if not COLOR_RE.match(color):
         data["color"] = "#96C2FF"
+    data["website"] = _normalize_url(data.get("website"))
+    data["banner_url"] = _normalize_url(data.get("banner_url"))
     aid = create_airline(data)
     return jsonify({"airline_id": aid}), 201
 
@@ -375,6 +427,10 @@ def admin_update_airline(airline_id):
     data = request.get_json(silent=True) or {}
     if "color" in data and not COLOR_RE.match(data["color"]):
         data["color"] = "#96C2FF"
+    if "website" in data:
+        data["website"] = _normalize_url(data["website"])
+    if "banner_url" in data:
+        data["banner_url"] = _normalize_url(data["banner_url"])
     update_airline(airline_id, data)
     return jsonify({"message": "ok"}), 200
 

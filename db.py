@@ -23,7 +23,8 @@ def init_db():
             website      TEXT,
             api_key      TEXT UNIQUE NOT NULL,
             color        TEXT DEFAULT '#96C2FF',
-            ping_role    TEXT
+            ping_role    TEXT,
+            banner_url   TEXT
         );
 
         CREATE TABLE IF NOT EXISTS flights (
@@ -52,6 +53,10 @@ def init_db():
         INSERT OR IGNORE INTO board (id, message_id) VALUES (1, NULL);
         """
     )
+    cols = [r["name"] for r in c.execute("PRAGMA table_info(airlines)").fetchall()]
+    if "banner_url" not in cols:
+        c.execute("ALTER TABLE airlines ADD COLUMN banner_url TEXT")
+
     conn.commit()
     conn.close()
 
@@ -141,7 +146,8 @@ def get_all_flights():
     conn = get_db()
     rows = conn.execute(
         """
-        SELECT f.*, a.airline_name, a.website, a.color AS airline_color
+        SELECT f.*, a.airline_name, a.website, a.color AS airline_color,
+               a.banner_url
         FROM flights f
         JOIN airlines a ON a.airline_id = f.airline_id
         ORDER BY f.departure_time ASC
@@ -176,12 +182,12 @@ def create_airline(data):
     conn = get_db()
     c = conn.cursor()
     c.execute(
-        """INSERT INTO airlines (airline_name, website, api_key, color, ping_role)
-           VALUES (?, ?, ?, ?, ?)""",
+        """INSERT INTO airlines (airline_name, website, api_key, color, ping_role, banner_url)
+           VALUES (?, ?, ?, ?, ?, ?)""",
         (
             data["airline_name"], data.get("website", ""),
             data["api_key"], data.get("color", "#96C2FF"),
-            data.get("ping_role", ""),
+            data.get("ping_role", ""), data.get("banner_url", ""),
         ),
     )
     conn.commit()
@@ -195,7 +201,7 @@ def update_airline(airline_id, data):
     c = conn.cursor()
     fields = []
     values = []
-    for k in ("airline_name", "website", "api_key", "color", "ping_role"):
+    for k in ("airline_name", "website", "api_key", "color", "ping_role", "banner_url"):
         if k in data:
             fields.append(f"{k} = ?")
             values.append(data[k])

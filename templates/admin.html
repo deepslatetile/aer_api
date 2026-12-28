@@ -33,16 +33,17 @@
     <h2>Airlines</h2>
     <form id="createForm" class="airline-form">
       <input name="airline_name" placeholder="Airline name" required>
-      <input name="website" placeholder="Website">
-      <input name="api_key" placeholder="API key" required>
+      <input name="website" placeholder="Website (e.g. aerdigital.pythonanywhere.com)">
+      <input type="password" name="api_key" placeholder="API key" required>
       <input name="color" placeholder="#96C2FF" value="#96C2FF">
       <input name="ping_role" placeholder="Ping role ID">
+      <input name="banner_url" placeholder="Banner URL">
       <button type="submit" class="btn">Create</button>
     </form>
     <div class="table-wrap">
       <table class="airlines-table">
         <thead><tr>
-          <th>ID</th><th>Name</th><th>Website</th><th>API Key</th><th>Color</th><th>Ping</th><th></th>
+          <th>ID</th><th>Name</th><th>Website</th><th>API Key</th><th>Color</th><th>Ping</th><th>Banner</th><th></th>
         </tr></thead>
         <tbody id="airlinesBody"></tbody>
       </table>
@@ -57,9 +58,10 @@
         <td>${a.airline_id}</td>
         <td><input value="${a.airline_name||''}" data-k="airline_name"></td>
         <td><input value="${a.website||''}" data-k="website"></td>
-        <td><input value="${a.api_key||''}" data-k="api_key"></td>
+        <td><input type="password" value="${a.api_key||''}" data-k="api_key"></td>
         <td><input value="${a.color||''}" data-k="color"></td>
         <td><input value="${a.ping_role||''}" data-k="ping_role"></td>
+        <td><input value="${a.banner_url||''}" data-k="banner_url"></td>
         <td>
           <button class="btn small save">Save</button>
           <button class="btn small danger del">Del</button>
