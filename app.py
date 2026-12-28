@@ -173,6 +173,18 @@ def _send_alert(airline, flight, action):
         log.error("alert webhook error: %s", e)
 
 
+def _delete_board_message(message_id):
+    if not message_id or not WEBHOOK_BOARD:
+        return
+    try:
+        url = f"{WEBHOOK_BOARD}/messages/{message_id}"
+        r = requests.delete(url, timeout=15)
+        if r.status_code not in (200, 204, 404):
+            log.warning("board delete %s: %s", r.status_code, r.text[:200])
+    except Exception as e:
+        log.error("board delete error: %s", e)
+
+
 def _update_board():
     global _last_board_edit
     if not WEBHOOK_BOARD:
@@ -185,17 +197,15 @@ def _update_board():
     flights = get_all_flights()
     png = render_board(flights)
 
-    msg_id = get_board_message_id()
+    old_id = get_board_message_id()
+    if old_id:
+        _delete_board_message(old_id)
+        set_board_message_id(None)
+
     files = {"file": ("board.png", io.BytesIO(png), "image/png")}
     payload = {"content": ""}
 
     try:
-        if msg_id:
-            url = f"{WEBHOOK_BOARD}/messages/{msg_id}"
-            r = requests.patch(url, data=payload, files=files, timeout=15)
-            if r.status_code in (200, 204):
-                return
-            log.warning("board patch %s: %s", r.status_code, r.text[:200])
         r = requests.post(WEBHOOK_BOARD, data=payload, files=files, timeout=15)
         if r.status_code in (200, 201):
             data = r.json()
