@@ -59,7 +59,7 @@
                 </div>
                 <div class="form-group">
                     <label class="required">API key</label>
-                    <input class="form-control" name="api_key" required type="text">
+                    <input class="form-control" name="api_key" required type="password">
                 </div>
                 <div class="form-group">
                     <label>Color</label>
@@ -108,7 +108,7 @@
         <td>${a.airline_id}</td>
         <td><input class="form-control" value="${a.airline_name||''}" data-k="airline_name"></td>
         <td><input class="form-control" value="${a.website||''}" data-k="website"></td>
-        <td><input class="form-control" type="password" value="${a.api_key||''}" data-k="api_key"></td>
+        <td><input class="form-control" type="text" value="${a.api_key||''}" data-k="api_key"></td>
         <td><input class="form-control" value="${a.color||''}" data-k="color"></td>
         <td><input class="form-control" value="${a.ping_role||''}" data-k="ping_role"></td>
         <td><input class="form-control" value="${a.banner_url||''}" data-k="banner_url"></td>
