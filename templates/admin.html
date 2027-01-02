@@ -1,113 +1,226 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AER — Admin</title>
-<link rel="icon" href="/static/logo.png">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="/static/style.css">
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>AER — Admin</title>
+    <link href="/static/logo.png" rel="icon">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <link href="/static/ui-kit.css" rel="stylesheet">
 </head>
 <body>
 <header class="header">
-  <div class="container header-content">
-    <div class="logo-area">
-      <img src="/static/logo.png" alt="AER" class="logo" onerror="this.style.display='none'">
+    <div class="container nav-container">
+        <a class="logo" href="/home">
+            <img alt="AER" onerror="this.style.display='none'" src="/static/logo.png">
+        </a>
+        <ul class="nav-menu">
+            <li class="nav-item"><a href="/home">Schedule</a></li>
+            <li class="nav-item"><a href="/howto">Guides</a></li>
+        </ul>
+        <div class="header-right">
+            <button aria-label="Toggle theme" class="theme-toggle" id="themeToggle">
+                <i class="fa-solid fa-moon"></i>
+            </button>
+        </div>
     </div>
-    <nav class="nav"><a href="/home">Schedule</a><a href="/howto">Guides</a></nav>
-    <button id="themeToggle" class="theme-btn" aria-label="Toggle theme">
-      <i class="fa-solid fa-moon"></i>
-    </button>
-  </div>
 </header>
 
-<div class="container">
-{% if not authed %}
-  <form class="admin-login" method="post" action="/admin/login">
-    <h2>Admin access</h2>
-    <input type="password" name="password" placeholder="Password" required autofocus>
-    <button type="submit" class="btn">Enter</button>
-  </form>
-{% else %}
-  <div class="admin-panel">
-    <h2>Airlines</h2>
-    <form id="createForm" class="airline-form">
-      <input name="airline_name" placeholder="Airline name" required>
-      <input name="website" placeholder="Website (e.g. aerdigital.pythonanywhere.com)">
-      <input type="password" name="api_key" placeholder="API key" required>
-      <input name="color" placeholder="#96C2FF" value="#96C2FF">
-      <input name="ping_role" placeholder="Ping role ID">
-      <input name="banner_url" placeholder="Banner URL">
-      <button type="submit" class="btn">Create</button>
+<div class="container section">
+    {% if not authed %}
+    <form action="/admin/login" class="card mx-auto mt-4" method="post" style="max-width:400px;">
+        <div class="card-header"><h2>Admin access</h2></div>
+        <div class="card-body">
+            <div class="form-group">
+                <label>Password</label>
+                <input autofocus class="form-control" name="password" required type="password">
+            </div>
+        </div>
+        <div class="card-footer">
+            <button class="btn btn-primary btn-block" type="submit">Enter</button>
+        </div>
     </form>
-    <div class="table-wrap">
-      <table class="airlines-table">
-        <thead><tr>
-          <th>ID</th><th>Name</th><th>Website</th><th>API Key</th><th>Color</th><th>Ping</th><th>Banner</th><th></th>
-        </tr></thead>
-        <tbody id="airlinesBody"></tbody>
-      </table>
+    {% else %}
+    <div class="admin-header">
+        <h1><i class="fa-solid fa-plane"></i> Airlines</h1>
     </div>
-  </div>
-  <script>
+
+    <form class="card mb-3" id="createForm">
+        <div class="card-header"><h3>Create airline</h3></div>
+        <div class="card-body">
+            <div class="grid grid-3">
+                <div class="form-group">
+                    <label class="required">Name</label>
+                    <input class="form-control" name="airline_name" required>
+                </div>
+                <div class="form-group">
+                    <label>Website</label>
+                    <input class="form-control" name="website" placeholder="s7airlines.pythonanywhere.com">
+                </div>
+                <div class="form-group">
+                    <label class="required">API key</label>
+                    <input class="form-control" name="api_key" required type="password">
+                </div>
+                <div class="form-group">
+                    <label>Color</label>
+                    <input class="form-control" name="color" value="#96C2FF">
+                </div>
+                <div class="form-group">
+                    <label>Ping role ID</label>
+                    <input class="form-control" name="ping_role">
+                </div>
+                <div class="form-group">
+                    <label>Banner URL</label>
+                    <input class="form-control" name="banner_url">
+                </div>
+            </div>
+        </div>
+        <div class="card-footer">
+            <button class="btn btn-primary" type="submit">Create</button>
+        </div>
+    </form>
+
+    <div class="table-container">
+        <table class="table">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Website</th>
+                <th>API Key</th>
+                <th>Color</th>
+                <th>Ping</th>
+                <th>Banner</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody id="airlinesBody"></tbody>
+        </table>
+    </div>
+
+    <script>
   async function loadAirlines(){
-    const r=await fetch('/admin/airlines');
-    const list=await r.json();
-    document.getElementById('airlinesBody').innerHTML=list.map(a=>`
+    const r = await fetch('/admin/airlines');
+    const list = await r.json();
+
+    document.getElementById('airlinesBody').innerHTML = list.map(a => `
       <tr data-id="${a.airline_id}">
         <td>${a.airline_id}</td>
-        <td><input value="${a.airline_name||''}" data-k="airline_name"></td>
-        <td><input value="${a.website||''}" data-k="website"></td>
-        <td><input type="password" value="${a.api_key||''}" data-k="api_key"></td>
-        <td><input value="${a.color||''}" data-k="color"></td>
-        <td><input value="${a.ping_role||''}" data-k="ping_role"></td>
-        <td><input value="${a.banner_url||''}" data-k="banner_url"></td>
-        <td>
-          <button class="btn small save">Save</button>
-          <button class="btn small danger del">Del</button>
+        <td><input class="form-control" value="${a.airline_name||''}" data-k="airline_name"></td>
+        <td><input class="form-control" value="${a.website||''}" data-k="website"></td>
+        <td><input class="form-control" type="password" value="${a.api_key||''}" data-k="api_key"></td>
+        <td><input class="form-control" value="${a.color||''}" data-k="color"></td>
+        <td><input class="form-control" value="${a.ping_role||''}" data-k="ping_role"></td>
+        <td><input class="form-control" value="${a.banner_url||''}" data-k="banner_url"></td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-small btn-primary save" title="Save">Save</button>
+          <button class="btn btn-small btn-danger del" title="Delete">Del</button>
+          <button class="btn btn-small btn-secondary download-db"
+                  title="Download database from this airline's site">
+            <i class="fa-solid fa-database"></i>
+          </button>
         </td>
       </tr>`).join('');
   }
-  document.getElementById('createForm').addEventListener('submit',async e=>{
+
+  document.getElementById('createForm').addEventListener('submit', async e => {
     e.preventDefault();
-    const f=new FormData(e.target);
-    const data=Object.fromEntries(f.entries());
+    const f = new FormData(e.target);
+    const data = Object.fromEntries(f.entries());
     if(!data.api_key){
-      const arr=new Uint8Array(24); crypto.getRandomValues(arr);
-      data.api_key=Array.from(arr).map(b=>b.toString(16).padStart(2,'0')).join('');
+      const arr = new Uint8Array(24);
+      crypto.getRandomValues(arr);
+      data.api_key = Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
     }
-    await fetch('/admin/airlines',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-    e.target.reset(); loadAirlines();
+    await fetch('/admin/airlines', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(data)
+    });
+    e.target.reset();
+    loadAirlines();
   });
-  document.getElementById('airlinesBody').addEventListener('click',async e=>{
-    const tr=e.target.closest('tr'); if(!tr) return;
-    const id=tr.dataset.id;
+
+  document.getElementById('airlinesBody').addEventListener('click', async e => {
+    const tr = e.target.closest('tr');
+    if(!tr) return;
+    const id = tr.dataset.id;
+
     if(e.target.classList.contains('del')){
       if(!confirm('Delete this airline and all its flights?')) return;
-      await fetch('/admin/airlines/'+id,{method:'DELETE'});
+      await fetch('/admin/airlines/' + id, {method: 'DELETE'});
       loadAirlines();
-    } else if(e.target.classList.contains('save')){
-      const data={};
-      tr.querySelectorAll('input').forEach(i=>data[i.dataset.k]=i.value);
-      await fetch('/admin/airlines/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+      return;
+    }
+
+    if(e.target.classList.contains('save')){
+      const data = {};
+      tr.querySelectorAll('input').forEach(i => data[i.dataset.k] = i.value);
+      await fetch('/admin/airlines/' + id, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+      });
+      return;
+    }
+
+    if(e.target.closest('.download-db')){
+      // same-origin: бэкенд админки сам сходит на сайт а/к
+      const btn = e.target.closest('.download-db');
+      const icon = btn.querySelector('i');
+      btn.disabled = true;
+      if(icon) icon.className = 'fa-solid fa-spinner fa-spin';
+      try{
+        const url = '/admin/download-db/' + encodeURIComponent(id);
+        const r = await fetch(url, {method: 'GET', credentials: 'same-origin'});
+        if(!r.ok){
+          let msg = 'HTTP ' + r.status;
+          try { const j = await r.json(); msg = j.error || msg; } catch(_) {}
+          alert('Download failed: ' + msg);
+          return;
+        }
+        const blob = await r.blob();
+        let filename = `aer-${id}-${Date.now()}.db`;
+        const cd = r.headers.get('Content-Disposition');
+        if(cd){
+          const m = /filename\*?=(?:UTF-8''|")?([^";]+)"?/i.exec(cd);
+          if(m) filename = decodeURIComponent(m[1]);
+        }
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(link.href);
+      }catch(err){
+        alert('Network error: ' + err.message);
+      }finally{
+        btn.disabled = false;
+        if(icon) icon.className = 'fa-solid fa-database';
+      }
     }
   });
+
   function updateThemeIcon(){
-    const t=document.documentElement.getAttribute('data-theme');
-    const icon=document.querySelector('#themeToggle i');
-    if(icon) icon.className=t==='light'?'fa-solid fa-sun':'fa-solid fa-moon';
+    const t = document.documentElement.getAttribute('data-theme');
+    const icon = document.querySelector('#themeToggle i');
+    if(icon) icon.className = t === 'light' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
   }
-  document.getElementById('themeToggle').addEventListener('click',()=>{
-    const t=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';
-    document.documentElement.setAttribute('data-theme',t);
-    localStorage.setItem('theme',t);
+
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    const t = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+    localStorage.setItem('theme', t);
     updateThemeIcon();
   });
-  document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'dark');
+
+  document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'dark');
   updateThemeIcon();
   loadAirlines();
-  </script>
-{% endif %}
+
+    </script>
+    {% endif %}
 </div>
 </body>
 </html>

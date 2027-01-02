@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-BASE = Path(__file__).parent
+BASE = Path( __file__ ).parent
 FONT_MONO = BASE / "static" / "fonts" / "UbuntuMono-Regular.ttf"
 FONT_MONO_BOLD = BASE / "static" / "fonts" / "UbuntuMono-Bold.ttf"
 LOGO = BASE / "static" / "logo.png"
@@ -19,102 +19,102 @@ HEADER_H = 96
 PAD_X = 28
 
 
-def _font(path, size):
-    try:
-        return ImageFont.truetype(str(path), size)
-    except Exception:
-        return ImageFont.load_default()
+def _font( path, size ):
+	try:
+		return ImageFont.truetype( str( path ), size )
+	except Exception:
+		return ImageFont.load_default( )
 
 
-def _fmt_time(ts):
-    if not ts:
-        return "--.-- --:--"
-    try:
-        d = datetime.fromtimestamp(int(ts), tz=timezone.utc)
-        return d.strftime("%d.%m %H:%M")
-    except Exception:
-        return "--.-- --:--"
+def _fmt_time( ts ):
+	if not ts:
+		return "--.-- --:--"
+	try:
+		d = datetime.fromtimestamp( int( ts ), tz = timezone.utc )
+		return d.strftime( "%d.%m %H:%M" )
+	except Exception:
+		return "--.-- --:--"
 
 
-def _route(f):
-    dep = f.get("departure") or "?"
-    arr = f.get("arrival") or "?"
-    if (f.get("route_type") or "ptfs") == "ptfs":
-        pd = f.get("ptfs_departure") or ""
-        pa = f.get("ptfs_arrival") or ""
-        if pd:
-            dep = f"{dep} ({pd})"
-        if pa:
-            arr = f"{arr} ({pa})"
-    return f"{dep} > {arr}"
+def _route( f ):
+	dep = f.get( "departure" ) or "?"
+	arr = f.get( "arrival" ) or "?"
+	if (f.get( "route_type" ) or "ptfs") == "ptfs":
+		pd = f.get( "ptfs_departure" ) or ""
+		pa = f.get( "ptfs_arrival" ) or ""
+		if pd:
+			dep = f"{dep} ({pd})"
+		if pa:
+			arr = f"{arr} ({pa})"
+	return f"{dep} > {arr}"
 
 
-def _parse_color(c, default=ACCENT):
-    if not c:
-        return default
-    c = c.strip()
-    if not c.startswith("#"):
-        c = "#" + c
-    if len(c) == 7:
-        try:
-            int(c[1:], 16)
-            return c
-        except Exception:
-            pass
-    return default
+def _parse_color( c, default = ACCENT ):
+	if not c:
+		return default
+	c = c.strip( )
+	if not c.startswith( "#" ):
+		c = "#" + c
+	if len( c ) == 7:
+		try:
+			int( c[ 1: ], 16 )
+			return c
+		except Exception:
+			pass
+	return default
 
 
-def render_board(flights):
-    n = len(flights)
-    body_h = ROW_H * max(n, 1)
-    height = HEADER_H + body_h + 16
+def render_board( flights ):
+	n = len( flights )
+	body_h = ROW_H * max( n, 1 )
+	height = HEADER_H + body_h + 16
 
-    img = Image.new("RGB", (WIDTH, height), BG)
-    d = ImageDraw.Draw(img)
+	img = Image.new( "RGB", (WIDTH, height), BG )
+	d = ImageDraw.Draw( img )
 
-    f_main = _font(FONT_MONO, 26)
-    f_link = _font(FONT_MONO, 18)
+	f_main = _font( FONT_MONO, 26 )
+	f_link = _font( FONT_MONO, 18 )
 
-    if LOGO.exists():
-        try:
-            logo = Image.open(LOGO).convert("RGBA")
-            lh = 56
-            lw = int(logo.width * lh / logo.height)
-            logo = logo.resize((lw, lh))
-            img.paste(logo, (PAD_X, (HEADER_H - lh) // 2), logo)
-        except Exception:
-            pass
-    d.line([(0, HEADER_H), (WIDTH, HEADER_H)], fill=ACCENT, width=2)
+	if LOGO.exists( ):
+		try:
+			logo = Image.open( LOGO ).convert( "RGBA" )
+			lh = 56
+			lw = int( logo.width * lh / logo.height )
+			logo = logo.resize( (lw, lh) )
+			img.paste( logo, (PAD_X, (HEADER_H - lh) // 2), logo )
+		except Exception:
+			pass
+	d.line( [ (0, HEADER_H), (WIDTH, HEADER_H) ], fill = ACCENT, width = 2 )
 
-    y = HEADER_H
-    if n == 0:
-        d.text((PAD_X, y + 40), "No flights scheduled", font=f_main, fill=ACCENT)
-        buf = io.BytesIO()
-        img.save(buf, format="PNG")
-        return buf.getvalue()
+	y = HEADER_H
+	if n == 0:
+		d.text( (PAD_X, y + 40), "No flights scheduled", font = f_main, fill = ACCENT )
+		buf = io.BytesIO( )
+		img.save( buf, format = "PNG" )
+		return buf.getvalue( )
 
-    for f in flights:
-        line_color = _parse_color(f.get("line_color"), ACCENT)
+	for f in flights:
+		line_color = _parse_color( f.get( "line_color" ), ACCENT )
 
-        num = (f.get("flight_number") or "N/A").upper()
-        route = _route(f)
-        t = _fmt_time(f.get("departure_time"))
-        status = f.get("status") or "Scheduled"
+		num = (f.get( "flight_number" ) or "N/A").upper( )
+		route = _route( f )
+		t = _fmt_time( f.get( "departure_time" ) )
+		status = f.get( "status" ) or "Scheduled"
 
-        cx = PAD_X
-        d.text((cx, y + 22), num, font=f_main, fill=line_color)
-        cx += 190
-        d.text((cx, y + 22), route, font=f_main, fill=line_color)
-        d.text((WIDTH - PAD_X - 330, y + 22), t, font=f_main, fill=line_color)
-        d.text((WIDTH - PAD_X - 150, y + 22), status, font=f_main, fill=line_color)
+		cx = PAD_X
+		d.text( (cx, y + 22), num, font = f_main, fill = line_color )
+		cx += 190
+		d.text( (cx, y + 22), route, font = f_main, fill = line_color )
+		d.text( (WIDTH - PAD_X - 330, y + 22), t, font = f_main, fill = line_color )
+		d.text( (WIDTH - PAD_X - 150, y + 22), status, font = f_main, fill = line_color )
 
-        website = (f.get("website") or "").strip()
-        if website:
-            d.text((PAD_X, y + 72), website, font=f_link, fill=GREEN)
+		website = (f.get( "website" ) or "").strip( )
+		if website:
+			d.text( (PAD_X, y + 72), website, font = f_link, fill = GREEN )
 
-        d.line([(0, y + ROW_H - 1), (WIDTH, y + ROW_H - 1)], fill=ACCENT, width=1)
-        y += ROW_H
+		d.line( [ (0, y + ROW_H - 1), (WIDTH, y + ROW_H - 1) ], fill = ACCENT, width = 1 )
+		y += ROW_H
 
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    return buf.getvalue()
+	buf = io.BytesIO( )
+	img.save( buf, format = "PNG" )
+	return buf.getvalue( )

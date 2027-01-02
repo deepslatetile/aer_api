@@ -1,75 +1,105 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AER — Guides</title>
-<link rel="icon" href="/static/logo.png">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="/static/style.css">
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>AER — Guides</title>
+    <link href="/static/logo.png" rel="icon">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <link href="/static/ui-kit.css" rel="stylesheet">
 </head>
 <body>
 <header class="header">
-  <div class="container header-content">
-    <div class="logo-area">
-      <img src="/static/logo.png" alt="AER" class="logo" onerror="this.style.display='none'">
+    <div class="container nav-container">
+        <a class="logo" href="/home">
+            <img alt="AER" onerror="this.style.display='none'" src="/static/logo.png">
+        </a>
+        <ul class="nav-menu">
+            <li class="nav-item"><a href="/home">Schedule</a></li>
+            <li class="nav-item"><a class="active" href="/howto">Guides</a></li>
+        </ul>
+        <div class="header-right">
+            <button aria-label="Toggle theme" class="theme-toggle" id="themeToggle">
+                <i class="fa-solid fa-moon"></i>
+            </button>
+        </div>
     </div>
-    <nav class="nav">
-      <a href="/home">Schedule</a>
-      <a href="/howto" class="active">Guides</a>
-    </nav>
-    <button id="themeToggle" class="theme-btn" aria-label="Toggle theme">
-      <i class="fa-solid fa-moon"></i>
-    </button>
-  </div>
 </header>
 
-<div class="container">
-  <div class="guides-list" id="guidesList">
-    <div class="no-guides">Loading guides…</div>
-  </div>
+<div class="container section">
+    <div class="page-header">
+        <h1><i class="fa-solid fa-book-open"></i> Guides</h1>
+        <p class="subtitle">Documentation and PDF guides</p>
+    </div>
+
+    <div class="grid" id="guidesList" style="grid-template-columns:1fr;">
+        <div class="loading">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <div>Loading guides…</div>
+        </div>
+    </div>
 </div>
 
-<footer>
-  <div class="container"><p>© 2026 AER</p></div>
+<footer class="footer">
+    <div class="container">
+        <p>© 2026 AER</p>
+    </div>
 </footer>
 
 <script>
+function esc(s){
+  return String(s || '').replace(/[&<>"]/g, m =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+}
+
 async function loadGuides(){
+  const c = document.getElementById('guidesList');
   try{
-    const r=await fetch('/api/guides'); if(!r.ok) throw 0;
-    const guides=await r.json();
-    const c=document.getElementById('guidesList');
-    if(!guides?.length){ c.innerHTML='<div class="no-guides">No guides yet</div>'; return; }
-    guides.sort((a,b)=>(a.name||'').toLowerCase().localeCompare((b.name||'').toLowerCase()));
-    c.innerHTML=guides.map(g=>`
-      <div class="guide-item">
+    const r = await fetch('/api/guides');
+    if(!r.ok) throw 0;
+    const guides = await r.json();
+    if(!guides?.length){
+      c.innerHTML = '<div class="empty-state"><i class="fa-solid fa-book-open"></i>'
+                  + '<h3>No guides yet</h3></div>';
+      return;
+    }
+    guides.sort((a, b) => (a.name || '').toLowerCase().localeCompare((b.name || '').toLowerCase()));
+    c.innerHTML = guides.map(g => `
+      <div class="card flex-between" style="flex-wrap:wrap;gap:1rem;">
         <div>
-          <div class="guide-name">${(g.name||'').replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]))}</div>
-          <div class="guide-size">${g.size||'PDF'}</div>
+          <div class="text-lg text-accent">${esc(g.name)}</div>
+          <div class="text-sm text-muted">${esc(g.size || 'PDF')}</div>
         </div>
-        <a href="${g.url}" class="download-btn" download>Download</a>
+        <a href="${g.url}" class="btn btn-primary" download>
+          <i class="fa-solid fa-download"></i> Download
+        </a>
       </div>`).join('');
   }catch(e){
-    document.getElementById('guidesList').innerHTML='<div class="no-guides">Could not load guides</div>';
+    c.innerHTML = '<div class="empty-state"><i class="fa-solid fa-triangle-exclamation"></i>'
+                + '<h3>Could not load guides</h3></div>';
   }
 }
+
 function updateThemeIcon(){
-  const t=document.documentElement.getAttribute('data-theme');
-  const icon=document.querySelector('#themeToggle i');
-  if(icon) icon.className=t==='light'?'fa-solid fa-sun':'fa-solid fa-moon';
+  const t = document.documentElement.getAttribute('data-theme');
+  const icon = document.querySelector('#themeToggle i');
+  if(icon) icon.className = t === 'light' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
 }
-document.getElementById('themeToggle').addEventListener('click',()=>{
-  const t=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';
-  document.documentElement.setAttribute('data-theme',t);
-  localStorage.setItem('theme',t);
+
+document.getElementById('themeToggle').addEventListener('click', () => {
+  const t = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+  localStorage.setItem('theme', t);
   updateThemeIcon();
 });
-window.addEventListener('load',()=>{
-  document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'dark');
+
+window.addEventListener('load', () => {
+  document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'dark');
   updateThemeIcon();
   loadGuides();
 });
+
+
 </script>
 </body>
 </html>

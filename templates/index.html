@@ -1,151 +1,205 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AER — Schedule</title>
-<link rel="icon" href="/static/logo.png">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="/static/style.css">
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>AER — Schedule</title>
+    <link href="/static/logo.png" rel="icon">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <link href="/static/ui-kit.css" rel="stylesheet">
 </head>
 <body>
 <header class="header">
-  <div class="container header-content">
-    <div class="logo-area">
-      <img src="/static/logo.png" alt="AER" class="logo" onerror="this.style.display='none'">
+    <div class="container nav-container">
+        <a class="logo" href="/home">
+            <img alt="AER" onerror="this.style.display='none'" src="/static/logo.png">
+        </a>
+        <ul class="nav-menu">
+            <li class="nav-item"><a class="active" href="/home">Schedule</a></li>
+            <li class="nav-item"><a href="/howto">Guides</a></li>
+        </ul>
+        <div class="header-right">
+            <button aria-label="Toggle theme" class="theme-toggle" id="themeToggle">
+                <i class="fa-solid fa-moon"></i>
+            </button>
+        </div>
     </div>
-    <nav class="nav">
-      <a href="/home" class="active">Schedule</a>
-      <a href="/howto">Guides</a>
-    </nav>
-    <button id="themeToggle" class="theme-btn" aria-label="Toggle theme">
-      <i class="fa-solid fa-moon"></i>
-    </button>
-  </div>
 </header>
 
-<div class="container">
-  <div class="filters">
-    <div class="filter-group">
-      <label>Airport</label>
-      <select id="airportFilter"><option value="">All</option></select>
+<div class="container section">
+    <div class="filters">
+        <div class="filter-group">
+            <label>Airport</label>
+            <select class="form-control" id="airportFilter">
+                <option value="">All</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Airline</label>
+            <select class="form-control" id="airlineFilter">
+                <option value="">All</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Status</label>
+            <select class="form-control" id="statusFilter">
+                <option value="">All</option>
+                <option value="Scheduled">Scheduled</option>
+                <option value="Boarding">Boarding</option>
+                <option value="Departed">Departed</option>
+            </select>
+        </div>
+        <div class="filter-group" style="flex:0 0 auto;min-width:auto;">
+            <label>Board</label>
+            <a class="btn btn-primary" href="/api/schedule.png" rel="noopener"
+               target="_blank" title="Download board PNG">
+                <i class="fa-solid fa-download"></i> PNG
+            </a>
+        </div>
     </div>
-    <div class="filter-group">
-      <label>Airline</label>
-      <select id="airlineFilter"><option value="">All</option></select>
-    </div>
-    <div class="filter-group">
-      <label>Status</label>
-      <select id="statusFilter">
-        <option value="">All</option>
-        <option value="Scheduled">Scheduled</option>
-        <option value="Boarding">Boarding</option>
-        <option value="Departed">Departed</option>
-      </select>
-    </div>
-    <div class="filter-group filter-board">
-      <label>Board</label>
-      <a href="/api/schedule.png" target="_blank" rel="noopener" class="board-btn" title="Download board PNG">
-        <i class="fa-solid fa-download"></i> PNG
-      </a>
-    </div>
-  </div>
 
-  <div class="flights-list" id="flightsList">
-    <div class="loading">Loading flights…</div>
-  </div>
+    <div class="grid mt-2" id="flightsList" style="grid-template-columns:1fr;">
+        <div class="loading">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <div>Loading flights…</div>
+        </div>
+    </div>
 </div>
 
-<footer>
-  <div class="container">
-    <p>© 2026 AER</p>
-  </div>
+<footer class="footer">
+    <div class="container">
+        <p>© 2026 AER</p>
+    </div>
 </footer>
 
 <script>
-function fmt(ts){ if(!ts) return '--.-- --:--';
-  const d=new Date(ts*1000);
-  const p=n=>String(n).padStart(2,'0');
-  return p(d.getUTCDate())+'.'+p(d.getUTCMonth()+1)+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes());
+function fmt(ts){
+  if(!ts) return '--.-- --:--';
+  const d = new Date(ts * 1000);
+  const p = n => String(n).padStart(2, '0');
+  return p(d.getUTCDate()) + '.' + p(d.getUTCMonth() + 1) + ' '
+       + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
 }
+
 async function loadFlights(){
   try{
-    const r=await fetch('/get/schedule'); if(!r.ok) throw 0;
-    const flights=await r.json(); render(flights);
+    const r = await fetch('/get/schedule');
+    if(!r.ok) throw 0;
+    const flights = await r.json();
+    render(flights);
   }catch(e){
-    document.getElementById('flightsList').innerHTML='<div class="error">Unavailable</div>';
+    document.getElementById('flightsList').innerHTML =
+      '<div class="empty-state"><i class="fa-solid fa-triangle-exclamation"></i>'
+      + '<h3>Unavailable</h3></div>';
   }
 }
+
 function route(f){
-  let dep=f.departure||'?', arr=f.arrival||'?';
-  if((f.route_type||'ptfs')==='ptfs'){
-    if(f.ptfs_departure) dep+=` (${f.ptfs_departure})`;
-    if(f.ptfs_arrival) arr+=` (${f.ptfs_arrival})`;
+  let dep = f.departure || '?', arr = f.arrival || '?';
+  if((f.route_type || 'ptfs') === 'ptfs'){
+    if(f.ptfs_departure) dep += ` (${f.ptfs_departure})`;
+    if(f.ptfs_arrival)   arr += ` (${f.ptfs_arrival})`;
   }
   return `${dep} > ${arr}`;
 }
+
+function statusBadgeClass(status){
+  const s = (status || '').toLowerCase();
+  if(s === 'departed')  return 'badge badge-success';
+  if(s === 'boarding')  return 'badge badge-warning';
+  if(s === 'cancelled') return 'badge badge-danger';
+  return 'badge badge-info';
+}
+
 function render(flights){
-  const c=document.getElementById('flightsList');
-  if(!flights?.length){ c.innerHTML='<div class="no-flights">No flights scheduled</div>'; return; }
-  const af=document.getElementById('airportFilter').value.toLowerCase();
-  const lf=document.getElementById('airlineFilter').value.toLowerCase();
-  const sf=document.getElementById('statusFilter').value.toLowerCase();
-  const filtered=flights.filter(f=>{
-    const apt=((f.ptfs_departure||f.departure||'')+'').toLowerCase();
-    const al=(f.airline_name||'').toLowerCase();
-    const st=(f.status||'').toLowerCase();
-    return (!af||apt.includes(af))&&(!lf||al.includes(lf))&&(!sf||st.includes(sf));
+  const c = document.getElementById('flightsList');
+  if(!flights?.length){
+    c.innerHTML = '<div class="empty-state"><i class="fa-solid fa-plane-slash"></i>'
+                + '<h3>No flights scheduled</h3></div>';
+    return;
+  }
+
+  const af = document.getElementById('airportFilter').value.toLowerCase();
+  const lf = document.getElementById('airlineFilter').value.toLowerCase();
+  const sf = document.getElementById('statusFilter').value.toLowerCase();
+
+  const filtered = flights.filter(f => {
+    const apt = ((f.ptfs_departure || f.departure || '') + '').toLowerCase();
+    const al  = (f.airline_name || '').toLowerCase();
+    const st  = (f.status || '').toLowerCase();
+    return (!af || apt.includes(af))
+        && (!lf || al.includes(lf))
+        && (!sf || st.includes(sf));
   });
-  if(!filtered.length){ c.innerHTML='<div class="no-flights">No flights match filters</div>'; return; }
-  c.innerHTML=filtered.map(f=>{
-    let site=(f.website||'').trim();
-    if(site && !/^https?:\/\//i.test(site)) site='https://'+site;
-    const al=site?`<a href="${site}" target="_blank" rel="noopener">${f.airline_name||'—'}</a>`:`<span>${f.airline_name||'—'}</span>`;
-    return `<div class="flight-card">
-      <div class="flight-header">
-        <div class="flight-number">${f.flight_number||'N/A'}</div>
-        <div class="flight-status">${f.status||'Scheduled'}</div>
+
+  if(!filtered.length){
+    c.innerHTML = '<div class="empty-state"><i class="fa-solid fa-filter-circle-xmark"></i>'
+                + '<h3>No flights match filters</h3></div>';
+    return;
+  }
+
+  c.innerHTML = filtered.map(f => {
+    let site = (f.website || '').trim();
+    if(site && !/^https?:\/\//i.test(site)) site = 'https://' + site;
+    const al = site
+      ? `<a href="${site}" target="_blank" rel="noopener">${f.airline_name || '—'}</a>`
+      : `<span>${f.airline_name || '—'}</span>`;
+
+    return `<div class="card card-flight">
+      <div class="card-header">
+        <strong>${f.flight_number || 'N/A'}</strong>
+        <span class="${statusBadgeClass(f.status)}">${f.status || 'Scheduled'}</span>
       </div>
-      <div class="flight-details">
-        <div class="detail-item"><span>Airline</span><span>${al}</span></div>
-        <div class="detail-item"><span>Route</span><span>${route(f)}</span></div>
-        <div class="detail-item"><span>Aircraft</span><span>${f.aircraft||'—'}</span></div>
-        <div class="detail-item"><span>Departure</span><span>${fmt(f.departure_time)}</span></div>
-        <div class="detail-item"><span>Arrival</span><span>${fmt(f.arrival_time)}</span></div>
+      <div class="card-body">
+        <div class="grid grid-4" style="gap:.75rem;">
+          <div><div class="text-xs text-muted uppercase">Airline</div><div>${al}</div></div>
+          <div><div class="text-xs text-muted uppercase">Route</div><div>${route(f)}</div></div>
+          <div><div class="text-xs text-muted uppercase">Aircraft</div><div>${f.aircraft || '—'}</div></div>
+          <div><div class="text-xs text-muted uppercase">Departure</div><div>${fmt(f.departure_time)}</div></div>
+          <div><div class="text-xs text-muted uppercase">Arrival</div><div>${fmt(f.arrival_time)}</div></div>
+        </div>
       </div>
     </div>`;
   }).join('');
+
   updateFilters(flights);
 }
+
 function updateFilters(flights){
-  const aps=new Set(flights.map(f=>f.ptfs_departure||f.departure).filter(Boolean));
-  const als=new Set(flights.map(f=>f.airline_name).filter(Boolean));
-  const aS=document.getElementById('airportFilter');
-  const lS=document.getElementById('airlineFilter');
-  [...aS.options].slice(1).forEach(o=>o.remove());
-  [...lS.options].slice(1).forEach(o=>o.remove());
-  for(const a of aps) aS.appendChild(new Option(a,a));
-  for(const a of als) lS.appendChild(new Option(a,a));
+  const aps = new Set(flights.map(f => f.ptfs_departure || f.departure).filter(Boolean));
+  const als = new Set(flights.map(f => f.airline_name).filter(Boolean));
+  const aS = document.getElementById('airportFilter');
+  const lS = document.getElementById('airlineFilter');
+  [...aS.options].slice(1).forEach(o => o.remove());
+  [...lS.options].slice(1).forEach(o => o.remove());
+  for(const a of aps) aS.appendChild(new Option(a, a));
+  for(const a of als) lS.appendChild(new Option(a, a));
 }
+
 function updateThemeIcon(){
-  const t=document.documentElement.getAttribute('data-theme');
-  const icon=document.querySelector('#themeToggle i');
-  if(icon) icon.className=t==='light'?'fa-solid fa-sun':'fa-solid fa-moon';
+  const t = document.documentElement.getAttribute('data-theme');
+  const icon = document.querySelector('#themeToggle i');
+  if(icon) icon.className = t === 'light' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
 }
-['airportFilter','airlineFilter','statusFilter'].forEach(id=>
-  document.getElementById(id).addEventListener('change',loadFlights));
-document.getElementById('themeToggle').addEventListener('click',()=>{
-  const t=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';
-  document.documentElement.setAttribute('data-theme',t);
-  localStorage.setItem('theme',t);
+
+['airportFilter', 'airlineFilter', 'statusFilter'].forEach(id =>
+  document.getElementById(id).addEventListener('change', loadFlights));
+
+document.getElementById('themeToggle').addEventListener('click', () => {
+  const t = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+  localStorage.setItem('theme', t);
   updateThemeIcon();
 });
-window.addEventListener('load',()=>{
-  document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'dark');
+
+window.addEventListener('load', () => {
+  document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'dark');
   updateThemeIcon();
   loadFlights();
-  setInterval(loadFlights,60000);
+  setInterval(loadFlights, 60000);
 });
+
+
 </script>
 </body>
 </html>
